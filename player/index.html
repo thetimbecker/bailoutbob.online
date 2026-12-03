@@ -19,7 +19,10 @@
     </header>
     <div class="screen">
       <canvas id="canvas" width="800" height="600" tabindex="0" aria-label="Bail Out Bob game screen" oncontextmenu="event.preventDefault()"></canvas>
-      <div class="caption-layer" aria-hidden="true"><img id="caption-icon" src="favicon.ico?original" alt="" hidden></div>
+      <div class="caption-layer" aria-hidden="true">
+        <img id="caption-icon" src="favicon.ico?original" alt="" hidden>
+        <span id="caption-press" hidden></span>
+      </div>
     </div>
     <p id="notice" role="status">Loading the game</p>
     <div id="direction-pad" class="direction-pad" role="group" aria-label="Movement controls">

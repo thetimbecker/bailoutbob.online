@@ -84,6 +84,15 @@ canvas { outline: none; image-rendering: pixelated; touch-action: none; }
   height: 2.666667%;
   image-rendering: pixelated;
 }
+#caption-press {
+  position: absolute;
+  left: var(--press-x);
+  top: var(--press-y);
+  width: 2%;
+  height: 2.333333%;
+  background: #0002;
+  box-shadow: inset 1px 1px #404040, inset -1px -1px #fff;
+}
 canvas:focus-visible + .caption-layer:has(#caption-icon:not([hidden]))::after {
   content: "";
   position: absolute;

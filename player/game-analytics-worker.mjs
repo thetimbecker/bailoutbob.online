@@ -1,4 +1,4 @@
-const levelSources = new Set(['new', 'legacy', 'link', 'invalid', 'advanced', 'native_start', 'native_restore']);
+const levelSources = new Set(['new', 'legacy', 'link', 'invalid', 'resume', 'advanced', 'native_start', 'native_restore']);
 const progressSignals = new Set(['invalid_link', 'higher_lives_link', 'higher_level_link']);
 const inputMethods = new Set(['board', 'dpad', 'keyboard']);
 const sizeLimit = 4096;

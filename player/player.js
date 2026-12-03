@@ -1,6 +1,6 @@
 import { guestFileCommand, guestKey, observeGame, watchGameCanvas } from './guest.mjs';
-import { levelQuery, readProgress, starts, startingLives } from './progress.mjs';
-import { gameEvent, progressSignals, rememberProgress } from './game-events.mjs';
+import { cleanProgressSearch, levelQuery, readProgress, rememberProgress, resolveProgress, starts, startingLives } from './progress.mjs';
+import { gameEvent, progressSignals } from './game-events.mjs';
 import { mountSavedGames } from './saves.mjs';
 
 // Boxedwine writes emulator speed and guest captions through document.title.
@@ -12,6 +12,7 @@ Object.defineProperty(document, 'title', {
 
 const canvas = document.querySelector('#canvas');
 const captionIcon = document.querySelector('#caption-icon');
+const captionPress = document.querySelector('#caption-press');
 const player = document.querySelector('main');
 const startButton = document.querySelector('#startbtn');
 const loading = document.querySelector('#loading');
@@ -25,7 +26,8 @@ const saveNameInput = fileDialog.querySelector('input');
 const restoreNameSelect = fileDialog.querySelector('select');
 const fileSubmit = fileDialog.querySelector('button[type=submit]');
 let pendingFileCommand;
-const requested = readProgress(location.search);
+const landing = readProgress(location.search);
+const requested = resolveProgress(landing);
 let recovery = history.state?.recoverLevelOne === true;
 let playing = false;
 let progress;
@@ -36,6 +38,7 @@ let frameMayHaveMoved = false;
 let blockedMenuRelease;
 let captionRefresh;
 let movingCaption = false;
+let captionRelease;
 const screenView = watchGameCanvas(canvas);
 const { findBoard, readMenu, readCaption } = screenView;
 
@@ -92,8 +95,15 @@ window.addEventListener('keyup', (event) => {
   if (playing && ['F2', 'F3', 'Escape', 'Enter'].includes(event.key)) refreshCaptionSoon();
 });
 for (const type of ['pointerup', 'pointercancel']) {
-  window.addEventListener(type, () => { if (movingCaption) refreshCaptionSoon(); });
+  window.addEventListener(type, () => {
+    if (movingCaption) refreshCaptionSoon();
+    if (!captionPress.hidden) {
+      clearTimeout(captionRelease);
+      captionRelease = setTimeout(() => { captionPress.hidden = true; }, 110);
+    }
+  });
 }
+window.addEventListener('blur', () => { captionPress.hidden = true; });
 document.addEventListener('pointerdown', resumeAudio, true);
 document.addEventListener('pointerup', resumeAudio, true);
 document.addEventListener('keydown', resumeAudio, true);
@@ -125,8 +135,16 @@ function protectWindowControls(event) {
   const { x, y } = point;
   if (y < 0 || y >= 24 || x < 0 || x >= 490) return;
   if (x >= 430 || x < 20 || event.button === 2 || event.detail > 1) {
-    event.preventDefault();
-    event.stopImmediatePropagation();
+    if ((event.button ?? 0) === 0 && y >= 6 && y < 20) {
+      const button = [435, 451, 469].find((left) => x >= left && x < left + 16);
+      if (button !== undefined) {
+        clearTimeout(captionRelease);
+        captionPress.style.setProperty('--press-x', `${(gameWindow.x + button) / canvas.width * 100}%`);
+        captionPress.style.setProperty('--press-y', `${(gameWindow.y + 6) / canvas.height * 100}%`);
+        captionPress.hidden = false;
+      }
+    }
+    intercept(event);
   } else {
     // Only a title-bar action can move the window. Rescan on the next input.
     frameMayHaveMoved = true;
@@ -311,18 +329,26 @@ function startAudio() {
   return false;
 }
 
+function saveCheckpoint(level, lives) {
+  const storage = rememberProgress({ level, lives });
+  const url = new URL(location.href);
+  url.search = cleanProgressSearch(url.search);
+  const fallback = storage === 'link' ? levelQuery(level, lives) : '';
+  if (fallback) url.search += url.search ? `&${fallback.slice(1)}` : fallback;
+  if (url.href !== location.href || recovery) history.replaceState(null, '', url);
+  creditsShortcut.href = `credits.html${fallback}`;
+  return storage;
+}
+
 function confirmProgress(level, lives, board, nativeBoard) {
-  const query = levelQuery(level, lives);
-  creditsShortcut.href = `credits.html${query}`;
-  if (!progress && !recovery) progressSignals(requested);
+  if (!progress && !recovery) progressSignals(landing);
   if (lives > 0 && (level !== progress?.level || progress.lives === 0)) {
     let source = recovery ? 'new' : requested.source;
     if (progress) source = nativeBoard ? (level === progress.level + 1 ? 'advanced' : 'native_start') : 'native_restore';
     gameEvent('level', level, source);
   }
   progress = { level, lives };
-  rememberProgress(progress);
-  if (location.search !== query || recovery) history.replaceState(null, '', query);
+  const storage = saveCheckpoint(level, lives);
   recovery = false;
   gameWindow = board;
   updateCaptionIcon();
@@ -331,9 +357,11 @@ function confirmProgress(level, lives, board, nativeBoard) {
     loading.hidden = true;
     player.dataset.playing = '';
     canvas.focus({ preventScroll: true });
-    const fallback = requested.source === 'invalid' ? 'That progress link was unavailable. Started at level 1.' : '';
+    const fallback = landing.source === 'invalid' ? 'That progress link was unavailable.' : '';
     const sound = soundAvailable ? '' : 'Sound is unavailable in this browser.';
-    notice.textContent = [fallback, sound].filter(Boolean).join(' ');
+    const saving = storage === 'tab' ? 'Progress is saved for this tab only.'
+      : storage === 'link' ? 'Browser storage is unavailable. Keep this link to resume.' : '';
+    notice.textContent = [fallback, sound, saving].filter(Boolean).join(' ');
   }
 }
 
@@ -352,8 +380,8 @@ recover.addEventListener('click', () => {
 });
 
 if (requested.lives === 0 && !recovery) {
-  creditsShortcut.href = `credits.html${levelQuery(requested.level, requested.lives)}`;
-  progressSignals(requested);
+  progressSignals(landing);
+  saveCheckpoint(requested.level, requested.lives);
   showFailure(`Game over on level ${requested.level}.`);
 } else {
   setupTimer = setTimeout(() => showFailure('The emulator files did not finish loading.'), 120_000);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { levelQuery, readProgress, starts } from './progress.mjs';
+import { cleanProgressSearch, levelQuery, readProgress, rememberProgress, resolveProgress, starts } from './progress.mjs';
 
 test('missing progress starts at level 1 and ignores unrelated keys', () => {
   for (const query of ['', '?', '?theme=dark&theme=plain', '?note=%ZZ']) {
@@ -32,4 +32,32 @@ test('rejects ambiguous, malformed, out-of-range and unsupported progress', () =
   for (const query of invalid) assert.deepEqual(readProgress(query), { source: 'invalid', level: 1, lives: 4 }, query);
   assert.throws(() => levelQuery(31, 4), RangeError);
   assert.throws(() => levelQuery(1, 5), RangeError);
+});
+
+function memoryStore() {
+  const entries = new Map();
+  return { getItem: (key) => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) };
+}
+
+test('local progress survives a fresh tab and an old link can override it', () => {
+  const localStorage = memoryStore();
+  assert.equal(rememberProgress({ level: 3, lives: 2 }, { localStorage, sessionStorage: memoryStore() }), 'local');
+  const fresh = { localStorage, sessionStorage: memoryStore() };
+  assert.deepEqual(resolveProgress(readProgress(''), fresh), { source: 'resume', level: 3, lives: 2 });
+  assert.deepEqual(resolveProgress(readProgress('?v=2&level=8&lives=0'), fresh), { source: 'link', level: 8, lives: 0 });
+  assert.equal(rememberProgress({ level: 8, lives: 0 }, fresh), 'local');
+  assert.deepEqual(resolveProgress(readProgress('?v=9'), fresh), { source: 'resume', level: 8, lives: 0 });
+});
+
+test('tab and URL fallbacks work when browser storage fails', () => {
+  const blocked = { getItem() { throw Error('Blocked'); }, setItem() { throw Error('Blocked'); } };
+  const sessionStorage = memoryStore();
+  const localStorage = memoryStore();
+  rememberProgress({ level: 3, lives: 4 }, { localStorage, sessionStorage });
+  const tabOnly = { localStorage: { ...localStorage, setItem: blocked.setItem }, sessionStorage };
+  assert.equal(rememberProgress({ level: 3, lives: 1 }, tabOnly), 'tab');
+  assert.deepEqual(resolveProgress(readProgress(''), tabOnly), { source: 'resume', level: 3, lives: 1 });
+  assert.equal(rememberProgress({ level: 3, lives: 1 }, { localStorage: blocked, sessionStorage: blocked }), 'link');
+  assert.equal(cleanProgressSearch('?ref=a%20b&%76=2&level=3&lives=1&ref=c'), '?ref=a%20b&ref=c');
+  assert.equal(cleanProgressSearch('?v=1&level=3'), '');
 });
