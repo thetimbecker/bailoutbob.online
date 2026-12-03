@@ -1,6 +1,7 @@
 # Track the web project and its authored documentation.
 /*
 !/.gitignore
+!/AGENTS.md
 !/README.md
 !/screenshot.png
 !/Hosting Planning Brief.txt
