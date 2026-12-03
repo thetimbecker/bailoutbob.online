@@ -8,7 +8,7 @@ const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json', '.wasm': 'application/wasm', '.zip': 'application/zip',
-  '.ico': 'image/vnd.microsoft.icon',
+  '.ico': 'image/vnd.microsoft.icon', '.txt': 'text/plain; charset=windows-1252',
 };
 
 if (!fs.existsSync(path.join(root, 'index.html'))) throw new Error('Run node player/build.cjs first.');

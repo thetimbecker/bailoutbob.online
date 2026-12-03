@@ -3,7 +3,8 @@ import { levelQuery, readProgress, starts } from './progress.mjs';
 
 const canvas = document.querySelector('#canvas');
 const player = document.querySelector('main');
-const play = document.querySelector('#startbtn');
+const startButton = document.querySelector('#startbtn');
+const loading = document.querySelector('#loading');
 const notice = document.querySelector('#notice');
 const recover = document.querySelector('#recover');
 const requested = readProgress(location.search);
@@ -16,34 +17,37 @@ Config.locateRootBaseUrl = './runtime/';
 Config.locateAppBaseUrl = './runtime/';
 Config.urlParams = 'auto=false&root=minWine31v6&app=bailobob-aol&p=d:/BAILOBOB.EXE&work=d:/&sound=true';
 
-const readyMessage = requested.valid ? 'Select Play to start.' : 'That level link is unavailable. Play starts at level 1.';
-new MutationObserver(() => {
-  if (!play.disabled && !isRunning) notice.textContent = readyMessage;
-}).observe(play, { attributes: true, attributeFilter: ['disabled'] });
+const setupObserver = new MutationObserver(() => {
+  if (!startButton.disabled) startGame();
+});
+setupObserver.observe(startButton, { attributes: true, attributeFilter: ['disabled'] });
+const setupTimer = setTimeout(() => showFailure('The emulator files did not finish loading.'), 120_000);
 
-play.addEventListener('click', () => {
+function startGame() {
+  setupObserver.disconnect();
+  clearTimeout(setupTimer);
   const startLevel = recovery ? 1 : requested.level;
   notice.textContent = startLevel === 1 ? 'Starting the original game…' : `Restoring level ${startLevel}…`;
   try {
     observeGame({ canvas, fs: FS, findBoard, startLevel, levels: starts, onLevel: confirmLevel, onFailure: showFailure });
+    soundAvailable = startAudio();
+    // Keep the guest framebuffer stable while CSS adapts to the host viewport.
+    Object.defineProperties(window.screen, {
+      width: { value: canvas.width, configurable: true },
+      height: { value: canvas.height, configurable: true },
+    });
+    start();
   } catch (error) {
     showFailure(error.message);
-    return;
   }
-  soundAvailable = startAudio();
-  // The pinned web runtime reads Screen directly for its guest desktop size.
-  // Keep that framebuffer stable while CSS adapts to the host viewport.
-  Object.defineProperties(window.screen, {
-    width: { value: canvas.width, configurable: true },
-    height: { value: canvas.height, configurable: true },
-  });
-  start();
-});
+}
 
 canvas.addEventListener('pointerdown', () => {
   canvas.focus({ preventScroll: true });
 });
-canvas.addEventListener('pointerup', resumeAudio);
+document.addEventListener('pointerdown', resumeAudio, true);
+document.addEventListener('pointerup', resumeAudio, true);
+document.addEventListener('keydown', resumeAudio, true);
 
 function resumeAudio() {
   Module.SDL2?.audioContext?.resume().catch(() => {});
@@ -70,6 +74,7 @@ function confirmLevel(level) {
   recovery = false;
   if (!playing) {
     playing = true;
+    loading.hidden = true;
     player.dataset.playing = '';
     canvas.focus({ preventScroll: true });
     const fallback = requested.valid ? '' : 'That level link was unavailable. Started at level 1.';
@@ -79,9 +84,11 @@ function confirmLevel(level) {
 }
 
 function showFailure(message) {
+  setupObserver.disconnect();
+  clearTimeout(setupTimer);
+  loading.hidden = true;
   notice.textContent = message;
   recover.hidden = false;
-  play.disabled = true;
 }
 
 recover.addEventListener('click', () => {
@@ -91,5 +98,5 @@ recover.addEventListener('click', () => {
 
 const script = document.createElement('script');
 script.src = 'runtime/boxedwine.js';
-script.onerror = () => { notice.textContent = 'The emulator could not load. Reload the page to try again.'; };
+script.onerror = () => showFailure('The emulator could not load.');
 document.body.append(script);

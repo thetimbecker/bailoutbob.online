@@ -48,6 +48,7 @@ for (const [name, hash] of Object.entries(runtimeHashes)) {
 }
 assets.set('runtime/bailobob-aol.zip', archive.generate({ type: 'uint8array', compression: 'DEFLATE' }));
 assets.set('favicon.ico', fs.readFileSync(path.join(__dirname, 'favicon.ico')));
+assets.set('original-readme.txt', readPinned(gameDir, 'README.TXT', gameHashes.get('README.TXT')));
 for (const name of ['index.html', 'credits.html', 'player.css', 'player.js', 'guest.mjs', 'progress.mjs']) {
   const source = fs.readFileSync(path.join(__dirname, name), 'utf8');
   assets.set(name, Buffer.from(source.replace(/\r\n/g, '\n')));

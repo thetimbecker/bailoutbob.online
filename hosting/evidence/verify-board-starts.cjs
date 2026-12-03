@@ -23,32 +23,36 @@ async function verify() {
   const browser = await chromium.launch({ executablePath: process.env.BOB_EDGE_PATH || undefined });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    await page.goto(url);
-    await page.waitForFunction(() => !document.querySelector('#startbtn').disabled);
-    await page.evaluate(() => {
-      const gameDirectory = '/root/files/';
-      const boards = FS.readFile(`${gameDirectory}BOARDS.BOB`);
-      globalThis.boardProbe = null;
-      for (let level = 2; level <= 30; level += 1) {
-        FS.writeFile(`${gameDirectory}B${level}.BGM`, boards.subarray((level - 1) * 464, level * 464));
-      }
-      const read = FS.read;
-      FS.read = function (stream, buffer, offset) {
-        const count = read.apply(this, arguments);
-        const file = stream.path?.replace(/\/+/g, '/');
-        if (count === 464 && /^\/root\/files\/(?:BOARDS\.BOB|B\d+\.BGM)$/i.test(file ?? '')) {
-          globalThis.boardProbe = {
-            file: stream.path,
-            lives: buffer[offset] | buffer[offset + 1] << 8,
-            level: buffer[offset + 2] | buffer[offset + 3] << 8,
-            spawn: (buffer[offset + 4] & 0xff) | (buffer[offset + 5] & 0xff) << 8,
-          };
+    await page.addInitScript(() => {
+      // Register before the player so the probe fixtures exist before the guest starts.
+      const observer = new MutationObserver((mutations) => {
+        if (!mutations.some(({ target }) => target.id === 'startbtn' && !target.disabled)) return;
+        observer.disconnect();
+        const gameDirectory = '/root/files/';
+        const boards = FS.readFile(`${gameDirectory}BOARDS.BOB`);
+        globalThis.boardProbe = null;
+        for (let level = 2; level <= 30; level += 1) {
+          FS.writeFile(`${gameDirectory}B${level}.BGM`, boards.subarray((level - 1) * 464, level * 464));
         }
-        return count;
-      };
+        const read = FS.read;
+        FS.read = function (stream, buffer, offset) {
+          const count = read.apply(this, arguments);
+          const file = stream.path?.replace(/\/+/g, '/');
+          if (count === 464 && /^\/root\/files\/(?:BOARDS\.BOB|B\d+\.BGM)$/i.test(file ?? '')) {
+            globalThis.boardProbe = {
+              file: stream.path,
+              lives: buffer[offset] | buffer[offset + 1] << 8,
+              level: buffer[offset + 2] | buffer[offset + 3] << 8,
+              spawn: (buffer[offset + 4] & 0xff) | (buffer[offset + 5] & 0xff) << 8,
+            };
+          }
+          return count;
+        };
+      });
+      observer.observe(document, { subtree: true, attributes: true, attributeFilter: ['disabled'] });
     });
 
-    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await page.goto(url);
     await page.locator('main[data-playing]').waitFor({ timeout: 125_000 });
     const canvas = page.locator('#canvas');
     const first = PNG.sync.read(await canvas.screenshot());

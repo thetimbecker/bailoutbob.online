@@ -45,13 +45,12 @@ async function verify() {
 
     await page.goto(`${base}?v=1&level=${level}`);
     const canvas = page.locator('#canvas');
-    const play = page.getByRole('button', { name: 'Play', exact: true });
-    await play.waitFor();
+    assert.equal(await page.title(), 'Bail Out Bob');
+    await page.locator('#loading').waitFor({ state: 'visible' });
     console.log({ profile, level, audioConstructor: await page.evaluate(() => typeof (window.AudioContext ?? window.webkitAudioContext)) });
-    if (desktop) await play.click();
-    else await play.tap();
     await page.waitForFunction(() => document.querySelector('main[data-playing]') || !document.querySelector('#recover').hidden,
       null, { timeout: 125_000 });
+    await page.locator('#loading').waitFor({ state: 'hidden' });
     await page.screenshot({ path: evidence('initial'), scale: 'css' });
     if (!await page.locator('main[data-playing]').count()) {
       const data = await canvas.evaluate((element) => element.toDataURL().split(',')[1]);

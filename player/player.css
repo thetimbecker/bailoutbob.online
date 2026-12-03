@@ -30,6 +30,17 @@ button {
 }
 button:disabled { opacity: .65; cursor: default; }
 [hidden] { display: none !important; }
+.controls:has(#recover[hidden]) { display: none; }
+.loading {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: .2rem solid #ffffff55;
+  border-top-color: white;
+  border-radius: 50%;
+  animation: loading-turn .8s linear infinite;
+}
+@keyframes loading-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .loading { animation: none; } }
 .screen {
   position: absolute;
   inline-size: 0;
