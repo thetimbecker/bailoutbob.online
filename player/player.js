@@ -12,7 +12,6 @@ const requested = readProgress(location.search);
 let recovery = history.state?.recoverLevelOne === true;
 let playing = false;
 let soundAvailable = true;
-let introSpoken = false;
 let directionHeld = false;
 const findBoard = watchGameCanvas(canvas);
 
@@ -51,15 +50,11 @@ canvas.addEventListener('pointerdown', () => {
 document.addEventListener('pointerdown', resumeAudio, true);
 document.addEventListener('pointerup', resumeAudio, true);
 document.addEventListener('keydown', resumeAudio, true);
-canvas.addEventListener('click', speakIntro);
-directionPad.addEventListener('click', speakIntro);
-document.addEventListener('keydown', (event) => {
-  if (/^Numpad[2468]$/.test(event.code)) speakIntro(event);
-}, true);
 
 directionPad.addEventListener('click', async (event) => {
   const button = event.target.closest('button[data-keypad]');
   if (!button || !playing || directionHeld) return;
+  if (event.detail > 0) canvas.focus({ preventScroll: true });
   const key = button.dataset.keypad;
   directionHeld = true;
   try {
@@ -68,13 +63,6 @@ directionPad.addEventListener('click', async (event) => {
     directionHeld = false;
   }
 });
-
-function speakIntro(event) {
-  if (!event.isTrusted || !playing || introSpoken || !window.speechSynthesis
-    || typeof window.SpeechSynthesisUtterance !== 'function') return;
-  introSpoken = true;
-  speechSynthesis.speak(new SpeechSynthesisUtterance('Do you want to play a game?'));
-}
 
 function resumeAudio() {
   Module.SDL2?.audioContext?.resume().catch(() => {});

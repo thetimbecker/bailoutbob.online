@@ -69,11 +69,38 @@ main[data-playing] canvas { width: 100%; }
 #notice:empty, .instructions { display: none; }
 main[data-playing] .instructions { display: block; }
 .direction-pad { display: none; }
-.direction-pad button { min-width: 3rem; padding: .35rem; font-size: 1.4rem; touch-action: manipulation; }
+.direction-pad button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  color: #edf6ff;
+  background: #163756;
+  font-size: 1.35rem;
+  touch-action: manipulation;
+}
+.direction-pad button:active { background: #295b86; }
+.direction-pad button:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+.direction-pad [data-keypad="8"] { grid-area: up; border-radius: .45rem .45rem 0 0; }
+.direction-pad [data-keypad="4"] { grid-area: left; border-radius: .45rem 0 0 .45rem; }
+.direction-pad [data-keypad="6"] { grid-area: right; border-radius: 0 .45rem .45rem 0; }
+.direction-pad [data-keypad="2"] { grid-area: down; border-radius: 0 0 .45rem .45rem; }
+.direction-pad::before {
+  content: "";
+  grid-area: center;
+  background: radial-gradient(circle, #254865 0 28%, #163756 30%);
+}
 
 @media (max-width: 720px), (pointer: coarse) {
   main { padding: .5rem; }
-  main[data-playing] .direction-pad { display: grid; grid-template-columns: repeat(4, 3rem); gap: .4rem; margin-top: .5rem; }
+  main[data-playing] .direction-pad {
+    display: grid;
+    grid-template-areas: ". up ." "left center right" ". down .";
+    grid-template-columns: repeat(3, 2.75rem);
+    grid-template-rows: repeat(3, 2.75rem);
+    margin-top: .5rem;
+  }
   main[data-playing] .screen {
     inline-size: min(100%, 520px);
     aspect-ratio: 520 / 460;
@@ -82,7 +109,7 @@ main[data-playing] .instructions { display: block; }
 }
 
 @media (orientation: landscape) and (max-height: 530px) {
-  main[data-playing] .screen { inline-size: min(100%, 520px, calc((100svh - 7rem) * 520 / 460)); aspect-ratio: 520 / 460; }
-  main[data-playing]:has(#notice:not(:empty)) .screen { inline-size: min(100%, 520px, calc((100svh - 9rem) * 520 / 460)); }
+  main[data-playing] .screen { inline-size: min(100%, 520px, calc((100svh - 12rem) * 520 / 460)); aspect-ratio: 520 / 460; }
+  main[data-playing]:has(#notice:not(:empty)) .screen { inline-size: min(100%, 520px, calc((100svh - 14rem) * 520 / 460)); }
   main[data-playing] canvas { width: calc(100% * 800 / 520); image-rendering: auto; }
 }

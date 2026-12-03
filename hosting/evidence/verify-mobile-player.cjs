@@ -89,6 +89,14 @@ async function verify() {
       const topLeft = await position(155, 81);
       const bottomRight = await position(645, 519);
       assert(topLeft.x >= 0 && topLeft.y >= 0 && bottomRight.x <= size.width && bottomRight.y <= size.height);
+      if (!desktop) {
+        const buttons = await Promise.all(['up', 'left', 'right', 'down'].map((direction) =>
+          page.getByRole('button', { name: `Move ${direction}`, exact: true }).boundingBox()));
+        assert(buttons.every((box) => box && box.width >= 44 && box.height >= 44));
+        const [up, left, right, down] = buttons;
+        assert(up.x === down.x && left.y === right.y && left.x < up.x && up.x < right.x
+          && up.y < left.y && left.y < down.y, 'D-pad buttons are arranged as a cross');
+      }
     }
 
     async function redPixels(image, x, y) {
@@ -108,8 +116,12 @@ async function verify() {
       assert(await redPixels(await pixels('spawn'), 332, 315) > 6, 'Original Bob sprite at spawn');
       const move = async (direction, x, y) => {
         await page.getByRole('button', { name: `Move ${direction}`, exact: true }).tap();
-        await page.waitForTimeout(350);
-        assert(await redPixels(await pixels(`pad-${direction}`), x, y) > 6, `Bob moved one square ${direction}`);
+        // WebKit may paint the move late. Observe after one tap without repeating the input.
+        for (let attempt = 0; attempt < 8; attempt += 1) {
+          await page.waitForTimeout(180);
+          if (await redPixels(await pixels(`pad-${direction}`), x, y) > 6) return;
+        }
+        assert.fail(`Bob moved one square ${direction}`);
       };
       if (desktop) await aim(356, 315);
       else {
@@ -141,8 +153,7 @@ async function verify() {
         await aim(210, 471);
         await page.waitForFunction(() => window.gamePeak > 0.02, null, { timeout: 6000 });
       }
-      const speech = await page.evaluate(() => window.introCalls);
-      if (speech) assert.deepEqual(speech, ['Do you want to play a game?']);
+      assert.deepEqual(await page.evaluate(() => window.introCalls ?? []), [], 'Movement should use game audio only');
     }
 
     console.log({ profile, level, restored: true, fits: true, gesturesChecked: level <= 2,
