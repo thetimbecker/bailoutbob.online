@@ -49,6 +49,7 @@ async function verify() {
     const canvas = page.locator('#canvas');
     assert.equal(await page.title(), 'Bail Out Bob');
     await page.locator('#loading').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#notice').textContent(), 'Loading the game');
     console.log({ profile, level, audioConstructor: await page.evaluate(() => typeof (window.AudioContext ?? window.webkitAudioContext)) });
     await page.waitForFunction(() => document.querySelector('main[data-playing]') || !document.querySelector('#recover').hidden,
       null, { timeout: 125_000 });
@@ -116,6 +117,10 @@ async function verify() {
     if (level <= 2) {
       await pixels('spawn');
       assert(await redPixels(332, 315) > 6, 'Original Bob sprite at spawn');
+      for (const x of [597, 615, 632]) {
+        await aim(x, 94);
+        assert(await redPixels(332, 315) > 6, 'Window control left the board in place');
+      }
       const move = async (direction, x, y) => {
         await page.getByRole('button', { name: `Move ${direction}`, exact: true }).tap();
         // WebKit may paint the move late. Observe after one tap without repeating the input.

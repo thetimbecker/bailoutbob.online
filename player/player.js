@@ -13,6 +13,8 @@ let recovery = history.state?.recoverLevelOne === true;
 let playing = false;
 let soundAvailable = true;
 let directionHeld = false;
+let gameWindow;
+let frameMayHaveMoved = false;
 const findBoard = watchGameCanvas(canvas);
 
 Config.locateRootBaseUrl = './runtime/';
@@ -29,7 +31,6 @@ function startGame() {
   setupObserver.disconnect();
   clearTimeout(setupTimer);
   const startLevel = recovery ? 1 : requested.level;
-  notice.textContent = startLevel === 1 ? 'Starting the original game…' : `Restoring level ${startLevel}…`;
   try {
     observeGame({ canvas, fs: FS, findBoard, startLevel, levels: starts, onLevel: confirmLevel, onFailure: showFailure });
     soundAvailable = startAudio();
@@ -47,9 +48,35 @@ function startGame() {
 canvas.addEventListener('pointerdown', () => {
   canvas.focus({ preventScroll: true });
 });
+canvas.addEventListener('mousedown', protectWindowControls, true);
+canvas.addEventListener('touchstart', protectWindowControls, { capture: true, passive: false });
 document.addEventListener('pointerdown', resumeAudio, true);
 document.addEventListener('pointerup', resumeAudio, true);
 document.addEventListener('keydown', resumeAudio, true);
+
+function protectWindowControls(event) {
+  if (!event.isTrusted || !playing) return;
+  if (!gameWindow || frameMayHaveMoved) {
+    const visibleWindow = findBoard();
+    if (visibleWindow) {
+      gameWindow = visibleWindow;
+      frameMayHaveMoved = false;
+    }
+  }
+  if (!gameWindow) return;
+  const point = event.changedTouches?.[0] ?? event;
+  const bounds = canvas.getBoundingClientRect();
+  const x = (point.clientX - bounds.left) * canvas.width / bounds.width - gameWindow.x;
+  const y = (point.clientY - bounds.top) * canvas.height / bounds.height - gameWindow.y;
+  if (y < 0 || y >= 24 || x < 0 || x >= 490) return;
+  if (x >= 430) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  } else {
+    // Only a title-bar action can move the window. Rescan on the next input.
+    frameMayHaveMoved = true;
+  }
+}
 
 directionPad.addEventListener('click', async (event) => {
   const button = event.target.closest('button[data-keypad]');
@@ -88,6 +115,7 @@ function confirmLevel(level) {
   if (location.search !== query || recovery) history.replaceState(null, '', query);
   recovery = false;
   if (!playing) {
+    gameWindow = findBoard();
     playing = true;
     loading.hidden = true;
     player.dataset.playing = '';
