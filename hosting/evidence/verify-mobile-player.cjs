@@ -99,11 +99,12 @@ async function verify() {
       }
     }
 
-    async function redPixels(image, x, y) {
-      const point = await position(x, y);
+    async function redPixels(x, y) {
+      const data = await canvas.evaluate((element) => element.toDataURL().split(',')[1]);
+      const image = PNG.sync.read(Buffer.from(data, 'base64'));
       let red = 0;
-      for (let iy = Math.floor(point.y) - 5; iy <= Math.floor(point.y) + 5; iy += 1) {
-        for (let ix = Math.floor(point.x) - 5; ix <= Math.floor(point.x) + 5; ix += 1) {
+      for (let iy = y - 5; iy <= y + 5; iy += 1) {
+        for (let ix = x - 5; ix <= x + 5; ix += 1) {
           const index = (iy * image.width + ix) * 4;
           if (image.data[index] > 175 && image.data[index + 1] < 65 && image.data[index + 2] < 65) red += 1;
         }
@@ -113,15 +114,20 @@ async function verify() {
 
     await assertFit();
     if (level <= 2) {
-      assert(await redPixels(await pixels('spawn'), 332, 315) > 6, 'Original Bob sprite at spawn');
+      await pixels('spawn');
+      assert(await redPixels(332, 315) > 6, 'Original Bob sprite at spawn');
       const move = async (direction, x, y) => {
         await page.getByRole('button', { name: `Move ${direction}`, exact: true }).tap();
         // WebKit may paint the move late. Observe after one tap without repeating the input.
         for (let attempt = 0; attempt < 8; attempt += 1) {
           await page.waitForTimeout(180);
-          if (await redPixels(await pixels(`pad-${direction}`), x, y) > 6) return;
+          if (await redPixels(x, y) > 6) {
+            await pixels(`pad-${direction}`);
+            return;
+          }
         }
-        assert.fail(`Bob moved one square ${direction}`);
+        await pixels(`pad-${direction}-failure`);
+        assert.fail(`Bob did not move one square ${direction}`);
       };
       if (desktop) await aim(356, 315);
       else {
@@ -131,7 +137,8 @@ async function verify() {
         await move('up', 356, 292);
         await move('down', 356, 315);
       }
-      assert(await redPixels(await pixels('move'), 356, 315) > 6, 'Bob moved to the adjacent square');
+      await pixels('move');
+      assert(await redPixels(356, 315) > 6, 'Bob moved to the adjacent square');
 
       const previous = await pixels('before-options');
       await aim(216, 115);
@@ -147,7 +154,8 @@ async function verify() {
       if (desktop) await page.keyboard.press('Numpad2', { delay: 100 });
       else await move('down', 356, 338);
       await page.waitForTimeout(350);
-      assert(await redPixels(await pixels(desktop ? 'keypad' : 'landscape'), 356, 338) > 6, 'Bob moved down after the menu was closed');
+      await pixels(desktop ? 'keypad' : 'landscape');
+      assert(await redPixels(356, 338) > 6, 'Bob moved down after the menu was closed');
       if (await page.evaluate(() => typeof gamePeak === 'number' && !!Module.SDL2?.audioContext)) {
         await page.evaluate(() => { window.gamePeak = 0; });
         await aim(210, 471);
