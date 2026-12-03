@@ -30,7 +30,7 @@ export function watchGameCanvas(canvas) {
         if (color(x + 14, y + 42) !== 0x804040 || color(x + 117, y + 59) !== 0x800000
           || color(x + 418, y + 59) !== 0x800000 || color(x + 1, y + 1) !== 0xffffff) continue;
         const title = color(x + 8, y + 6);
-        if (title === 0x0a246a || title === 0x808080) return { x, y };
+        if (title === 0x0a246a || title === 0x808080) return { x, y, active: title === 0x0a246a };
       }
     }
     return null;
@@ -50,7 +50,7 @@ function sendKey(type, key, code, keyCode, modifiers = {}) {
   window.dispatchEvent(new KeyboardEvent(type, { key, code, keyCode, which: keyCode, ...modifiers }));
 }
 
-async function guestKey(key, code, keyCode, modifiers) {
+export async function guestKey(key, code, keyCode, modifiers) {
   sendKey('keydown', key, code, keyCode, modifiers);
   if (key.length === 1 && !modifiers?.altKey) {
     const charCode = key.charCodeAt(0);
@@ -152,6 +152,9 @@ export function observeGame({ canvas, fs, findBoard, startLevel, levels, onLevel
     clearTimeout(timeout);
     timeout = setTimeout(() => fail('The game could not restore that level.'), 20_000);
     await restoreStart();
+    // A slow guest can miss the first shortcut. Retry only with the main window active.
+    await pause(1800);
+    if (phase === 'restoring' && findBoard()?.active) await restoreStart();
   }
 
   fs.read = function (stream, buffer, offset) {

@@ -22,6 +22,12 @@
       <canvas id="canvas" width="800" height="600" tabindex="0" aria-label="Bail Out Bob game screen" oncontextmenu="event.preventDefault()"></canvas>
     </div>
     <p id="notice" role="status">Preparing the game…</p>
+    <div id="direction-pad" class="direction-pad" role="group" aria-label="Movement controls">
+      <button type="button" data-keypad="4" aria-label="Move left">←</button>
+      <button type="button" data-keypad="8" aria-label="Move up">↑</button>
+      <button type="button" data-keypad="2" aria-label="Move down">↓</button>
+      <button type="button" data-keypad="6" aria-label="Move right">→</button>
+    </div>
     <p class="instructions">Use the keypad or select a square next to Bob. <a href="credits.html">Credits</a></p>
     <div hidden>
       <span id="status"></span><progress id="progress" hidden></progress><span id="spinner"></span>

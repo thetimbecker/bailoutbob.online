@@ -19,6 +19,8 @@ async function verify() {
     const context = await browser.newContext(desktop ? { viewport: { width: 1280, height: 900 } } : phone);
     const page = await context.newPage();
     await page.addInitScript(() => {
+      window.introCalls = window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function' ? [] : null;
+      if (window.introCalls) speechSynthesis.speak = (utterance) => window.introCalls.push(utterance.text);
       if (!window.AudioNode || !window.ScriptProcessorNode) return;
       window.gamePeak = 0;
       const connect = AudioNode.prototype.connect;
@@ -59,6 +61,7 @@ async function verify() {
     assert.equal(await page.locator('main[data-playing]').count(), 1, await page.locator('#notice').textContent());
     assert.equal(new URL(page.url()).search, `?v=1&level=${level}`);
     assert.equal(await page.getByRole('button', { name: /Mute|Copy level link/ }).count(), 0);
+    assert.deepEqual(await page.evaluate(() => window.introCalls ?? []), []);
 
     async function position(x, y) {
       const rect = await canvas.boundingBox();
@@ -103,7 +106,19 @@ async function verify() {
     await assertFit();
     if (level <= 2) {
       assert(await redPixels(await pixels('spawn'), 332, 315) > 6, 'Original Bob sprite at spawn');
-      await aim(356, 315);
+      const move = async (direction, x, y) => {
+        await page.getByRole('button', { name: `Move ${direction}`, exact: true }).tap();
+        await page.waitForTimeout(350);
+        assert(await redPixels(await pixels(`pad-${direction}`), x, y) > 6, `Bob moved one square ${direction}`);
+      };
+      if (desktop) await aim(356, 315);
+      else {
+        await move('right', 356, 315);
+        await move('left', 332, 315);
+        await move('right', 356, 315);
+        await move('up', 356, 292);
+        await move('down', 356, 315);
+      }
       assert(await redPixels(await pixels('move'), 356, 315) > 6, 'Bob moved to the adjacent square');
 
       const previous = await pixels('before-options');
@@ -118,7 +133,7 @@ async function verify() {
       await assertFit();
       await aim(315, 315);
       if (desktop) await page.keyboard.press('Numpad2', { delay: 100 });
-      else await aim(356, 338);
+      else await move('down', 356, 338);
       await page.waitForTimeout(350);
       assert(await redPixels(await pixels(desktop ? 'keypad' : 'landscape'), 356, 338) > 6, 'Bob moved down after the menu was closed');
       if (await page.evaluate(() => typeof gamePeak === 'number' && !!Module.SDL2?.audioContext)) {
@@ -126,6 +141,8 @@ async function verify() {
         await aim(210, 471);
         await page.waitForFunction(() => window.gamePeak > 0.02, null, { timeout: 6000 });
       }
+      const speech = await page.evaluate(() => window.introCalls);
+      if (speech) assert.deepEqual(speech, ['Do you want to play a game?']);
     }
 
     console.log({ profile, level, restored: true, fits: true, gesturesChecked: level <= 2,

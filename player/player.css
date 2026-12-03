@@ -68,9 +68,12 @@ main[data-playing] canvas { width: 100%; }
 #notice, .instructions { text-align: center; margin: .85rem 0 0; }
 #notice:empty, .instructions { display: none; }
 main[data-playing] .instructions { display: block; }
+.direction-pad { display: none; }
+.direction-pad button { min-width: 3rem; padding: .35rem; font-size: 1.4rem; touch-action: manipulation; }
 
 @media (max-width: 720px), (pointer: coarse) {
   main { padding: .5rem; }
+  main[data-playing] .direction-pad { display: grid; grid-template-columns: repeat(4, 3rem); gap: .4rem; margin-top: .5rem; }
   main[data-playing] .screen {
     inline-size: min(100%, 520px);
     aspect-ratio: 520 / 460;
@@ -79,7 +82,7 @@ main[data-playing] .instructions { display: block; }
 }
 
 @media (orientation: landscape) and (max-height: 530px) {
-  main[data-playing] .screen { inline-size: min(100%, 520px, calc((100svh - 3.5rem) * 520 / 460)); aspect-ratio: 520 / 460; }
-  main[data-playing]:has(#notice:not(:empty)) .screen { inline-size: min(100%, 520px, calc((100svh - 5.5rem) * 520 / 460)); }
+  main[data-playing] .screen { inline-size: min(100%, 520px, calc((100svh - 7rem) * 520 / 460)); aspect-ratio: 520 / 460; }
+  main[data-playing]:has(#notice:not(:empty)) .screen { inline-size: min(100%, 520px, calc((100svh - 9rem) * 520 / 460)); }
   main[data-playing] canvas { width: calc(100% * 800 / 520); image-rendering: auto; }
 }

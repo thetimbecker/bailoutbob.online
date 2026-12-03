@@ -1,4 +1,4 @@
-import { observeGame, watchGameCanvas } from './guest.mjs';
+import { guestKey, observeGame, watchGameCanvas } from './guest.mjs';
 import { levelQuery, readProgress, starts } from './progress.mjs';
 
 const canvas = document.querySelector('#canvas');
@@ -7,10 +7,13 @@ const startButton = document.querySelector('#startbtn');
 const loading = document.querySelector('#loading');
 const notice = document.querySelector('#notice');
 const recover = document.querySelector('#recover');
+const directionPad = document.querySelector('#direction-pad');
 const requested = readProgress(location.search);
 let recovery = history.state?.recoverLevelOne === true;
 let playing = false;
 let soundAvailable = true;
+let introSpoken = false;
+let directionHeld = false;
 const findBoard = watchGameCanvas(canvas);
 
 Config.locateRootBaseUrl = './runtime/';
@@ -48,6 +51,30 @@ canvas.addEventListener('pointerdown', () => {
 document.addEventListener('pointerdown', resumeAudio, true);
 document.addEventListener('pointerup', resumeAudio, true);
 document.addEventListener('keydown', resumeAudio, true);
+canvas.addEventListener('click', speakIntro);
+directionPad.addEventListener('click', speakIntro);
+document.addEventListener('keydown', (event) => {
+  if (/^Numpad[2468]$/.test(event.code)) speakIntro(event);
+}, true);
+
+directionPad.addEventListener('click', async (event) => {
+  const button = event.target.closest('button[data-keypad]');
+  if (!button || !playing || directionHeld) return;
+  const key = button.dataset.keypad;
+  directionHeld = true;
+  try {
+    await guestKey(key, `Numpad${key}`, 96 + Number(key), { location: 3 });
+  } finally {
+    directionHeld = false;
+  }
+});
+
+function speakIntro(event) {
+  if (!event.isTrusted || !playing || introSpoken || !window.speechSynthesis
+    || typeof window.SpeechSynthesisUtterance !== 'function') return;
+  introSpoken = true;
+  speechSynthesis.speak(new SpeechSynthesisUtterance('Do you want to play a game?'));
+}
 
 function resumeAudio() {
   Module.SDL2?.audioContext?.resume().catch(() => {});
