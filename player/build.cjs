@@ -37,7 +37,7 @@ for (const [name, bytes] of assets) {
   fs.writeFileSync(path.join(dist, 'runtime', name), bytes);
   fingerprints[`runtime/${name}`] = digest(bytes);
 }
-for (const name of ['index.html', 'player.css', 'player.js', 'guest.mjs', 'progress.mjs']) {
+for (const name of ['index.html', 'favicon.ico', 'player.css', 'player.js', 'guest.mjs', 'progress.mjs']) {
   fs.copyFileSync(path.join(__dirname, name), path.join(dist, name));
 }
 fs.writeFileSync(path.join(dist, 'build-hashes.json'), JSON.stringify(fingerprints, null, 2) + '\n');
