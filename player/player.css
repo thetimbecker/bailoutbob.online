@@ -1,0 +1,73 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  background: #3a6ea5;
+  color: white;
+}
+
+body { margin: 0; }
+main {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 100svh;
+  padding: 1rem;
+}
+header { display: grid; justify-items: center; gap: 1rem; }
+h1 { margin: 0; font-size: clamp(2rem, 8vw, 3rem); }
+button {
+  font: inherit;
+  font-weight: 650;
+  padding: .65rem 1.35rem;
+  min-height: 2.75rem;
+  border: 1px solid #244d7a;
+  border-radius: .35rem;
+  background: #f7faff;
+  color: #14365c;
+  cursor: pointer;
+}
+button:disabled { opacity: .65; cursor: default; }
+[hidden] { display: none !important; }
+.screen {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+}
+canvas {
+  display: block;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  outline-offset: -2px;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+main[data-playing] header { display: none; }
+main[data-playing] .screen {
+  position: relative;
+  inline-size: min(100%, 800px);
+  block-size: auto;
+  aspect-ratio: 4 / 3;
+}
+main[data-playing] canvas { width: 100%; }
+#notice, .instructions { text-align: center; margin: .85rem 0 0; }
+#notice:empty, .instructions { display: none; }
+main[data-playing] .instructions { display: block; }
+
+@media (max-width: 720px), (pointer: coarse) {
+  main { padding: .5rem; }
+  main[data-playing] .screen {
+    inline-size: min(100%, 520px);
+    aspect-ratio: 520 / 460;
+  }
+  main[data-playing] canvas { width: calc(100% * 800 / 520); image-rendering: auto; }
+}
+
+@media (orientation: landscape) and (max-height: 530px) {
+  main[data-playing] .screen { inline-size: min(100%, 520px, calc((100svh - 3.5rem) * 520 / 460)); aspect-ratio: 520 / 460; }
+  main[data-playing]:has(#notice:not(:empty)) .screen { inline-size: min(100%, 520px, calc((100svh - 5.5rem) * 520 / 460)); }
+  main[data-playing] canvas { width: calc(100% * 800 / 520); image-rendering: auto; }
+}

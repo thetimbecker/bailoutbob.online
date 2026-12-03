@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bail Out Bob</title>
+  <link rel="stylesheet" href="player.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Bail Out Bob</h1>
+      <div class="controls">
+        <button id="startbtn" type="button" disabled>Play</button>
+        <button id="recover" type="button" hidden>Restart at level 1</button>
+      </div>
+    </header>
+    <div class="screen">
+      <canvas id="canvas" width="800" height="600" tabindex="0" aria-label="Bail Out Bob game screen" oncontextmenu="event.preventDefault()"></canvas>
+    </div>
+    <p id="notice" role="status">Preparing the game…</p>
+    <p class="instructions">Use the keypad or select a square next to Bob.</p>
+    <div hidden>
+      <span id="status"></span><progress id="progress" hidden></progress><span id="spinner"></span>
+      <div id="dropzone"></div><input type="checkbox" id="showConsole">
+      <textarea id="output" aria-label="Emulator log"></textarea>
+      <span id="sound-checkbox"><input type="checkbox" id="soundToggle"></span>
+    </div>
+  </main>
+  <script src="runtime/browserfs.boxedwine.js"></script>
+  <script src="runtime/boxedwine-shell.js"></script>
+  <script type="module" src="player.js"></script>
+</body>
+</html>
