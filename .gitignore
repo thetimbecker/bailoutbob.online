@@ -1,26 +1,24 @@
-# Local inputs, generated output, and private working notes
-/bailobob-aol/
-/bailobob/
-/Arcade/
-/player/vendor/
-/player/dist/
+# Track the web project and its authored documentation.
+/*
+!/.gitignore
+!/README.md
+!/screenshot.png
+!/Hosting Planning Brief.txt
+!/player/
+/player/*
+!/player/*.cjs
+!/player/*.mjs
+!/player/*.js
+!/player/*.css
+!/player/*.html
+!/hosting/
+/hosting/*
+!/hosting/*.md
+!/hosting/handoffs/
+/hosting/handoffs/*
+!/hosting/handoffs/*.md
+!/hosting/handoffs/*.sha256
+!/hosting/evidence/
 /hosting/evidence/*
 !/hosting/evidence/*.cjs
 !/hosting/evidence/*.mjs
-/Hosting Planning Brief.txt
-/hosting/CHECKPOINT.md
-/hosting/PLAN.md
-/hosting/WORKFLOW.md
-/hosting/DECISIONS.md
-/otvdm/
-/winevdm-master/
-/Play Bail Out Bob*.cmd
-*.iso
-*.zip
-*.exe
-*.dll
-*.vbx
-*.wasm
-.env
-.env.*
-node_modules/

@@ -32,4 +32,4 @@ http.createServer(async (request, response) => {
   } catch (error) {
     response.writeHead(error.code === 'ENOENT' ? 404 : 500).end();
   }
-}).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}/?v=1&level=1`));
+}).listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}/`));

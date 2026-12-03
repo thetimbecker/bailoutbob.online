@@ -47,7 +47,7 @@ async function verify() {
 
     await page.goto(`${base}?v=1&level=${level}`);
     const canvas = page.locator('#canvas');
-    assert.equal(await page.title(), 'Bail Out Bob');
+    assert.equal(await page.title(), 'BailOutBob');
     await page.locator('#loading').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#notice').textContent(), 'Loading the game');
     console.log({ profile, level, audioConstructor: await page.evaluate(() => typeof (window.AudioContext ?? window.webkitAudioContext)) });
@@ -60,7 +60,25 @@ async function verify() {
       fs.writeFileSync(evidence('guest'), Buffer.from(data, 'base64'));
     }
     assert.equal(await page.locator('main[data-playing]').count(), 1, await page.locator('#notice').textContent());
-    assert.equal(new URL(page.url()).search, `?v=1&level=${level}`);
+    await page.locator('main > header').waitFor({ state: 'hidden' });
+    assert.equal(await page.title(), 'BailOutBob');
+    assert.equal(await page.evaluate(() => {
+      document.title = 'BoxedWine 42 MIPS';
+      return document.querySelector('title').textContent;
+    }), 'BailOutBob', 'Emulator title writes leave the actual tab title in place');
+    const captionIcon = page.locator('#caption-icon');
+    await captionIcon.waitFor({ state: 'visible' });
+    assert.equal(await captionIcon.evaluate((icon) => icon.naturalWidth), 32);
+    const iconBounds = await captionIcon.boundingBox();
+    const captionTopLeft = await position(160, 85);
+    assert(Math.abs(iconBounds.x - captionTopLeft.x) < 2 && Math.abs(iconBounds.y - captionTopLeft.y) < 2,
+      'The original icon covers the native caption icon');
+    const favicon = await page.locator('link[rel=icon]').getAttribute('href');
+    assert.equal(await captionIcon.getAttribute('src'), favicon);
+    assert.equal(new URL(page.url()).search, `?v=2&level=${level}&lives=4`);
+    const credits = page.getByRole('link', { name: 'Credits.txt', exact: true });
+    assert.equal(await credits.count(), 1);
+    assert.equal(await credits.getAttribute('href'), `credits.html?v=2&level=${level}&lives=4`);
     assert.equal(await page.getByRole('button', { name: /Mute|Copy level link/ }).count(), 0);
     assert.deepEqual(await page.evaluate(() => window.introCalls ?? []), []);
 
@@ -169,9 +187,17 @@ async function verify() {
       assert.deepEqual(await page.evaluate(() => window.introCalls ?? []), [], 'Movement should use game audio only');
     }
 
+    assert.equal(await page.title(), 'BailOutBob');
     console.log({ profile, level, restored: true, fits: true, gesturesChecked: level <= 2,
       audioState: await page.evaluate(() => Module.SDL2?.audioContext?.state ?? null),
       outputPeak: await page.evaluate(() => window.gamePeak ?? null) });
+    await credits.click();
+    await page.getByRole('heading', { name: 'Credits.txt', exact: true }).waitFor();
+    assert.equal(await page.getByRole('link', { name: 'Back to the game' }).getAttribute('href'),
+      `./${new URL(page.url()).search}`);
+    assert.equal(await page.getByRole('link', { name: /original Bail Out Bob 1.0 README/ }).count(), 1);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Credits fit the viewport');
+    await page.screenshot({ path: evidence('credits'), scale: 'css' });
   } finally {
     await browser.close();
   }

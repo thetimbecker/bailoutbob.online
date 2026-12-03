@@ -21,6 +21,37 @@ function readPinned(directory, name, expectedHash) {
   return bytes;
 }
 
+function originalIcon(executable) {
+  const ne = executable.readUInt32LE(0x3c);
+  if (executable.toString('ascii', ne, ne + 2) !== 'NE') throw new Error('Expected a Win16 executable.');
+  const table = ne + executable.readUInt16LE(ne + 0x24);
+  const alignment = 2 ** executable.readUInt16LE(table);
+  const resources = new Map();
+  for (let offset = table + 2; executable.readUInt16LE(offset);) {
+    const type = executable.readUInt16LE(offset);
+    const count = executable.readUInt16LE(offset + 2);
+    offset += 8;
+    for (let index = 0; index < count; index += 1, offset += 12) {
+      const start = alignment * executable.readUInt16LE(offset);
+      const size = alignment * executable.readUInt16LE(offset + 2);
+      const id = executable.readUInt16LE(offset + 6);
+      resources.set(`${type}:${id}`, executable.subarray(start, start + size));
+    }
+  }
+  const group = resources.get(`${0x800e}:${0x8001}`); // RT_GROUP_ICON 1
+  if (!group || group.readUInt16LE(4) !== 1) throw new Error('Expected the original single-image icon.');
+  const id = 0x8000 | group.readUInt16LE(18);
+  const bitmap = resources.get(`${0x8003}:${id}`); // RT_ICON
+  const size = group.readUInt32LE(14);
+  if (!bitmap || bitmap.length < size) throw new Error('The original icon image is missing.');
+  // An ICO directory has the same fields as the group resource through the
+  // image size, followed by a file offset in place of the resource ID.
+  const header = Buffer.alloc(22);
+  group.copy(header, 0, 0, 18);
+  header.writeUInt32LE(header.length, 18);
+  return Buffer.concat([header, bitmap.subarray(0, size)]);
+}
+
 const jszip = 'jszip.min.js';
 readPinned(runtimeDir, jszip, '9e170a21bb67ccf7dcab122c726e72637105a45d893350afa9b7a38369a0c1fd');
 const JSZip = require(path.join(runtimeDir, jszip));
@@ -35,8 +66,10 @@ if (gameHashes.size !== 26) throw new Error('Expected all 26 AOL files in the ha
 
 const fingerprints = {};
 const archive = new JSZip();
+let favicon;
 for (const [name, hash] of gameHashes) {
   const bytes = readPinned(gameDir, name, hash);
+  if (name === 'BAILOBOB.EXE') favicon = originalIcon(bytes);
   fingerprints[name] = hash;
   // This JSZip version writes local calendar fields into the ZIP timestamp.
   archive.file(name, new Uint8Array(bytes), { date: new Date(2000, 0, 1) });
@@ -47,9 +80,10 @@ for (const [name, hash] of Object.entries(runtimeHashes)) {
   assets.set(`runtime/${name}`, readPinned(runtimeDir, name, hash));
 }
 assets.set('runtime/bailobob-aol.zip', archive.generate({ type: 'uint8array', compression: 'DEFLATE' }));
-assets.set('favicon.ico', fs.readFileSync(path.join(__dirname, 'favicon.ico')));
+if (!favicon) throw new Error('The original game icon is missing.');
+assets.set('favicon.ico', favicon);
 assets.set('original-readme.txt', readPinned(gameDir, 'README.TXT', gameHashes.get('README.TXT')));
-for (const name of ['index.html', 'credits.html', 'player.css', 'player.js', 'guest.mjs', 'progress.mjs']) {
+for (const name of ['index.html', 'credits.html', 'player.css', 'player.js', 'guest.mjs', 'progress.mjs', 'game-events.mjs', 'saves.mjs']) {
   const source = fs.readFileSync(path.join(__dirname, name), 'utf8');
   assets.set(name, Buffer.from(source.replace(/\r\n/g, '\n')));
 }

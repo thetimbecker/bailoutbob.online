@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bail Out Bob</title>
-  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <title>BailOutBob</title>
+  <link rel="icon" href="favicon.ico?original" sizes="32x32">
   <link rel="stylesheet" href="player.css">
 </head>
 <body>
@@ -16,10 +16,10 @@
         <button id="startbtn" type="button" disabled hidden>Start</button>
         <button id="recover" type="button" hidden>Restart at level 1</button>
       </div>
-      <a href="credits.html">Credits</a>
     </header>
     <div class="screen">
       <canvas id="canvas" width="800" height="600" tabindex="0" aria-label="Bail Out Bob game screen" oncontextmenu="event.preventDefault()"></canvas>
+      <div class="caption-layer" aria-hidden="true"><img id="caption-icon" src="favicon.ico?original" alt="" hidden></div>
     </div>
     <p id="notice" role="status">Loading the game</p>
     <div id="direction-pad" class="direction-pad" role="group" aria-label="Movement controls">
@@ -28,7 +28,37 @@
       <button type="button" data-keypad="6" aria-label="Move right">→</button>
       <button type="button" data-keypad="2" aria-label="Move down">↓</button>
     </div>
-    <p class="instructions">Use the keypad or select a square next to Bob. <a href="credits.html">Credits</a></p>
+    <footer class="player-footer">
+      <p class="instructions">Use the keypad or select a square next to Bob.</p>
+      <a class="desktop-shortcut" href="credits.html">
+        <span class="text-file-icon" aria-hidden="true"></span>
+        <span>Credits.txt</span>
+      </a>
+    </footer>
+    <dialog id="game-help" aria-labelledby="help-title">
+      <h2 id="help-title">Bail Out Bob help</h2>
+      <h3 id="help-play">How to play</h3>
+      <p>Guide Bob to the target on each board. Move with the numeric keypad, the on-screen D-pad, or by selecting a square next to Bob.</p>
+      <p>Switches turn one-way passages when Switch Mode is on. Use bombs to clear obstacles. Falling into a hole, getting caught by a camera, or choosing Give Up costs a life.</p>
+      <h3 id="help-commands">Commands</h3>
+      <ul>
+        <li>File → New Game starts at level 1.</li>
+        <li>File → Save Game (F2) and Restore Game (F3) manage named saves in this browser.</li>
+        <li>Options switches between Beeps, Sound Effects, and Comedic Sounds.</li>
+      </ul>
+      <form method="dialog"><button autofocus>Close help</button></form>
+    </dialog>
+    <dialog id="game-file" aria-labelledby="file-title">
+      <h2 id="file-title"></h2>
+      <form>
+        <label>Save name <input required maxlength="8" pattern="[A-Za-z0-9]+" autocomplete="off" autocapitalize="characters" aria-describedby="save-name-hint"></label>
+        <small id="save-name-hint">Use up to eight letters or numbers.</small>
+        <label>Saved game <select></select></label>
+        <p data-empty hidden>No games are saved in this browser yet.</p>
+        <button type="button" data-cancel>Cancel</button>
+        <button type="submit"></button>
+      </form>
+    </dialog>
     <div hidden>
       <span id="status"></span><progress id="progress" hidden></progress><span id="spinner"></span>
       <div id="dropzone"></div><input type="checkbox" id="showConsole">
