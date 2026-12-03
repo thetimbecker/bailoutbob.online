@@ -2,6 +2,14 @@
 
 A browser wrapper for the original AOL 1.0 edition of Bail Out Bob. It uses Boxedwine to run the original game with its native controls and audio. Versioned URLs such as `?v=1&level=2` open at the start of a level. The player supports links for all 30 boards.
 
+## Credits and sources
+
+I vibe-coded the browser player with ChatGPT. The original *Bail Out Bob* is by John W. Sawyer.
+
+- **Original game assets.** The executable, boards, help, Visual Basic runtime files, and 19 WAVs came from `Arcade/BAILOBOB.ZIP` inside `AolGames.iso`. The local ISO's SHA-1 matches the archived copy. See the [AOL Shareware Games collection on the Internet Archive](https://archive.org/details/AolSharewareGameskidsOnlySection) and the [game file checksums](hosting/handoffs/2026-12-02-aol-1.0-original.sha256).
+- **Emulator assets.** The browser emulator and bundled JavaScript came from the upstream [Boxedwine web build](https://www.boxedwine.org/boxedwine/build/default/). The guest filesystem came from Boxedwine's [`minWine31v6.zip`](https://www.boxedwine.org/boxedwine/fs/minWine31v6.zip).
+- **Technical references.** Boxedwine's docs explain how the web shell mounts the game archive and launches its executable. The project notes record how the original `BOARDS.BOB` records and native Restore Game dialog were used to open at the start of a level. See the [Boxedwine web configuration guide](https://www.boxedwine.org/documentation/web-build-configuration/), the [web filesystem guide](https://github.com/danoon2/Boxedwine/blob/master/docs/How-To-Create-FileSystem-For-Web.md), and the [browser build findings](hosting/handoffs/2026-12-02-local-browser-build-findings.md).
+
 ## Run locally
 
 1. Install Node.js 24 or later.
