@@ -293,15 +293,34 @@ fileDialog.querySelector('form').addEventListener('submit', async (event) => {
   }
 });
 fileDialog.querySelector('[data-cancel]').addEventListener('click', () => fileDialog.close());
-configShortcut.addEventListener('click', () => {
+function openConfig() {
   configLevel.value = progress?.level ?? requested.level;
   configDialog.showModal();
-  configLevel.focus();
-});
+  configLevel.select();
+}
+
+let lastShortcutTap;
+for (const shortcut of [configShortcut, creditsShortcut]) {
+  shortcut.addEventListener('click', (event) => {
+    if (shortcut === creditsShortcut && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
+    let open = event.detail === 0 || event.detail === 2;
+    if (event.pointerType === 'touch') {
+      open = lastShortcutTap?.shortcut === shortcut && event.timeStamp - lastShortcutTap.at <= 450;
+      lastShortcutTap = open ? undefined : { shortcut, at: event.timeStamp };
+    }
+    if (!open) {
+      event.preventDefault();
+      shortcut.focus({ preventScroll: true });
+    } else if (shortcut === configShortcut) {
+      openConfig();
+    }
+  });
+}
 configDialog.querySelector('[data-cancel]').addEventListener('click', () => configDialog.close());
 configDialog.querySelector('form').addEventListener('submit', (event) => {
   event.preventDefault();
-  if (isLevel(configLevel.valueAsNumber)) restartGame({ selectedLevel: configLevel.valueAsNumber });
+  const level = Number(configLevel.value);
+  if (isLevel(level)) restartGame({ selectedLevel: level });
 });
 // Keep the emulator's window-level key listeners out of the level picker.
 for (const type of ['keydown', 'keypress', 'keyup']) {

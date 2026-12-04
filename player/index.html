@@ -34,11 +34,11 @@
     <footer class="player-footer">
       <p class="instructions">Use the keypad or select a square next to Bob.</p>
       <nav class="desktop-shortcuts" aria-label="Game shortcuts">
-        <button class="desktop-shortcut" id="config-shortcut" type="button" aria-haspopup="dialog">
-          <span class="text-file-icon config-file-icon" aria-hidden="true"></span>
+        <button class="desktop-shortcut" id="config-shortcut" type="button" aria-haspopup="dialog" title="Double-click to open">
+          <span class="program-icon" aria-hidden="true"></span>
           <span>Config</span>
         </button>
-        <a class="desktop-shortcut" href="credits.html">
+        <a class="desktop-shortcut" href="credits.html" title="Double-click to open">
           <span class="text-file-icon" aria-hidden="true"></span>
           <span>Credits.txt</span>
         </a>
@@ -48,7 +48,7 @@
       <h2 id="config-title">Level selection</h2>
       <form>
         <label for="config-level">Level number (1–30)</label>
-        <input id="config-level" type="number" min="1" max="30" step="1" inputmode="numeric" required>
+        <input id="config-level" type="text" inputmode="numeric" pattern="[1-9]|[12][0-9]|30" maxlength="2" title="Enter a whole number from 1 to 30" required>
         <p>The selected level starts with four lives.</p>
         <button type="button" data-cancel>Cancel</button>
         <button type="submit">Go to level</button>

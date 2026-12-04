@@ -152,9 +152,11 @@ main[data-playing] .instructions { display: block; margin: 0; }
   color: white;
   text-align: center;
   text-decoration: none;
+  touch-action: manipulation;
+  user-select: none;
 }
 main:not([data-playing]) .desktop-shortcuts { grid-column: 2; justify-self: center; }
-.desktop-shortcut:hover span:last-child, .desktop-shortcut:focus-visible span:last-child { background: var(--navy); }
+.desktop-shortcut:focus span:last-child { background: var(--navy); }
 .desktop-shortcut:active { background: transparent; box-shadow: none; }
 .desktop-shortcut:focus-visible { outline: 1px dotted white; }
 .text-file-icon {
@@ -181,8 +183,24 @@ main:not([data-playing]) .desktop-shortcuts { grid-column: 2; justify-self: cent
   height: 7px;
   background: linear-gradient(45deg, #ddd 0 44%, #111 45% 54%, var(--desktop) 55%);
 }
-.config-file-icon::before {
-  background: repeating-linear-gradient(to bottom, #000080 0 2px, transparent 2px 5px);
+.program-icon {
+  position: relative;
+  width: 23px;
+  height: 23px;
+}
+.program-icon::before {
+  content: "";
+  position: absolute;
+  inset: 2px 0 3px;
+  border: 1px solid #111;
+  background: linear-gradient(#000080 0 5px, #c0c0c0 5px);
+  box-shadow: inset 1px 1px #fff, 1px 1px #111;
+}
+.program-icon::after {
+  content: "";
+  position: absolute;
+  inset: 11px 5px 7px;
+  background: repeating-linear-gradient(to right, #000080 0 3px, transparent 3px 5px);
 }
 
 dialog, .credits-window {
