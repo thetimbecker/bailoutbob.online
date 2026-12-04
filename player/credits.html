@@ -9,8 +9,15 @@
 </head>
 <body class="credits-page">
   <main class="credits-window">
-    <header class="title-strip"><h1>Credits.txt</h1></header>
-    <nav aria-label="Player"><a href="./">Back to the game</a></nav>
+    <header class="title-strip window-caption">
+      <h1>Credits.txt</h1>
+      <div class="caption-controls" role="group" aria-label="Window controls">
+        <a class="caption-control caption-minimize" href="./" data-return-game aria-label="Minimize" title="Minimize"></a>
+        <button class="caption-control caption-maximize" type="button" disabled aria-label="Maximize" title="Maximize"></button>
+        <a class="caption-control caption-close" href="./" data-return-game aria-label="Close" title="Close">×</a>
+      </div>
+    </header>
+    <nav aria-label="Player"><a href="./" data-return-game>Back to the game</a></nav>
     <article class="credits-document" aria-label="Bail Out Bob credits">
       <p>The browser player is an independent wrapper for the recovered game. <a href="https://github.com/thetimbecker/bailoutbob.online">View the Bail Out Bob project on GitHub</a>.</p>
 
@@ -38,7 +45,9 @@
     import { levelQuery, readProgress } from './progress.mjs';
     const progress = readProgress(location.search);
     if (progress.source === 'link' || progress.source === 'legacy') {
-      document.querySelector('nav a').href = `./${levelQuery(progress.level, progress.lives)}`;
+      for (const link of document.querySelectorAll('[data-return-game]')) {
+        link.href = `./${levelQuery(progress.level, progress.lives)}`;
+      }
     }
   </script>
 </body>

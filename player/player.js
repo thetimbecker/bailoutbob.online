@@ -325,7 +325,9 @@ window.addEventListener('keydown', (event) => {
   intercept(event);
   if (!event.repeat) target.click();
 }, true);
-configDialog.querySelector('[data-cancel]').addEventListener('click', () => configDialog.close());
+for (const control of configDialog.querySelectorAll('[data-cancel]')) {
+  control.addEventListener('click', () => configDialog.close());
+}
 configDialog.querySelector('form').addEventListener('submit', (event) => {
   event.preventDefault();
   const level = Number(configLevel.value);

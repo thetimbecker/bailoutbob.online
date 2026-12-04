@@ -212,7 +212,7 @@ dialog, .credits-window {
 }
 dialog { max-width: min(32rem, calc(100% - 2rem)); max-height: 85svh; }
 dialog::backdrop { background: #0006; }
-.title-strip, dialog h2 {
+.title-strip, dialog > h2 {
   display: block;
   margin: 0;
   padding: .25rem .5rem;
@@ -221,7 +221,38 @@ dialog::backdrop { background: #0006; }
   font-size: 1rem;
   font-weight: bold;
 }
-dialog > :not(h2) { margin-inline: .75rem; }
+.window-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  padding: 3px 3px 3px .5rem;
+}
+.window-caption > :is(h1, h2) { margin: 0; font: inherit; }
+.caption-controls { display: flex; flex-shrink: 0; gap: 2px; }
+.caption-control {
+  box-sizing: border-box;
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #646464;
+  background: var(--face);
+  box-shadow: var(--raised);
+  color: var(--ink);
+  text-decoration: none;
+  line-height: 1;
+}
+.caption-control:active { box-shadow: var(--sunken); }
+.caption-control:focus-visible { outline: 1px dotted #111; outline-offset: -4px; }
+.caption-minimize::before { position: absolute; bottom: 4px; width: 8px; height: 2px; background: currentColor; content: ""; }
+.caption-maximize::before { box-sizing: border-box; width: 10px; height: 9px; border: 1px solid; border-top-width: 2px; content: ""; }
+.caption-control:disabled { color: #757575; }
+.caption-close { font-size: 1rem; font-weight: bold; }
+dialog > :not(h2, .title-strip) { margin-inline: .75rem; }
 dialog form { margin-block: .75rem; }
 dialog h3 { font-size: 1rem; }
 #game-file label { display: grid; gap: .25rem; margin-bottom: .5rem; }
@@ -273,6 +304,7 @@ dialog input, dialog select {
 .credits-document a, .credits-document a:visited { color: var(--navy); }
 
 @media (max-width: 720px), (pointer: coarse) {
+  .caption-control { width: 32px; height: 32px; }
   body:not(.credits-page) > main { padding: .5rem; }
   .player-footer { grid-template-columns: minmax(0, 1fr) auto; width: min(100%, 32.5rem); }
   .player-footer .instructions { grid-column: 1; }

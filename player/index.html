@@ -45,7 +45,14 @@
       </nav>
     </footer>
     <dialog id="game-config" aria-labelledby="config-title">
-      <h2 id="config-title">Level selection</h2>
+      <header class="title-strip window-caption">
+        <h2 id="config-title">Level selection</h2>
+        <div class="caption-controls" role="group" aria-label="Window controls">
+          <button class="caption-control caption-minimize" type="button" data-cancel aria-label="Minimize" title="Minimize"></button>
+          <button class="caption-control caption-maximize" type="button" disabled aria-label="Maximize" title="Maximize"></button>
+          <button class="caption-control caption-close" type="button" data-cancel aria-label="Close" title="Close">×</button>
+        </div>
+      </header>
       <form>
         <label for="config-level">Level number (1–30)</label>
         <input id="config-level" type="text" inputmode="numeric" pattern="[1-9]|[12][0-9]|30" maxlength="2" title="Enter a whole number from 1 to 30" required>
