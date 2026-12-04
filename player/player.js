@@ -316,6 +316,15 @@ for (const shortcut of [configShortcut, creditsShortcut]) {
     }
   });
 }
+// Handle activation before the emulator's keyboard listener consumes Enter.
+window.addEventListener('keydown', (event) => {
+  const { target, key } = event;
+  if (target !== configShortcut && target !== creditsShortcut) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (key !== 'Enter' && !(key === ' ' && target === configShortcut)) return;
+  intercept(event);
+  if (!event.repeat) target.click();
+}, true);
 configDialog.querySelector('[data-cancel]').addEventListener('click', () => configDialog.close());
 configDialog.querySelector('form').addEventListener('submit', (event) => {
   event.preventDefault();
