@@ -1,5 +1,5 @@
 import { guestFileCommand, guestKey, observeGame, watchGameCanvas } from './guest.mjs';
-import { cleanProgressSearch, levelQuery, readProgress, rememberProgress, resolveProgress, starts, startingLives } from './progress.mjs';
+import { cleanProgressSearch, isLevel, levelQuery, readProgress, rememberProgress, requestedStart, starts } from './progress.mjs';
 import { gameEvent, progressSignals } from './game-events.mjs';
 import { mountSavedGames } from './saves.mjs';
 
@@ -19,7 +19,10 @@ const loading = document.querySelector('#loading');
 const notice = document.querySelector('#notice');
 const recover = document.querySelector('#recover');
 const directionPad = document.querySelector('#direction-pad');
-const creditsShortcut = document.querySelector('.desktop-shortcut');
+const creditsShortcut = document.querySelector('a.desktop-shortcut');
+const configShortcut = document.querySelector('#config-shortcut');
+const configDialog = document.querySelector('#game-config');
+const configLevel = document.querySelector('#config-level');
 const helpDialog = document.querySelector('#game-help');
 const fileDialog = document.querySelector('#game-file');
 const saveNameInput = fileDialog.querySelector('input');
@@ -27,8 +30,8 @@ const restoreNameSelect = fileDialog.querySelector('select');
 const fileSubmit = fileDialog.querySelector('button[type=submit]');
 let pendingFileCommand;
 const landing = readProgress(location.search);
-const requested = resolveProgress(landing);
-let recovery = history.state?.recoverLevelOne === true;
+const requested = requestedStart(landing, history.state);
+let pendingStart = requested.source === 'level_select' || history.state?.recoverLevelOne === true;
 let playing = false;
 let progress;
 let soundAvailable = true;
@@ -55,8 +58,7 @@ let setupTimer;
 function startGame() {
   setupObserver.disconnect();
   clearTimeout(setupTimer);
-  const startLevel = recovery ? 1 : requested.level;
-  const startLives = recovery ? startingLives : requested.lives;
+  const { level: startLevel, lives: startLives } = requested;
   try {
     const watchSaves = mountSavedGames(FS);
     observeGame({ canvas, fs: FS, screen: screenView, startLevel, startLives, levels: starts,
@@ -291,6 +293,22 @@ fileDialog.querySelector('form').addEventListener('submit', async (event) => {
   }
 });
 fileDialog.querySelector('[data-cancel]').addEventListener('click', () => fileDialog.close());
+configShortcut.addEventListener('click', () => {
+  configLevel.value = progress?.level ?? requested.level;
+  configDialog.showModal();
+  configLevel.focus();
+});
+configDialog.querySelector('[data-cancel]').addEventListener('click', () => configDialog.close());
+configDialog.querySelector('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (isLevel(configLevel.valueAsNumber)) restartGame({ selectedLevel: configLevel.valueAsNumber });
+});
+// Keep the emulator's window-level key listeners out of the level picker.
+for (const type of ['keydown', 'keypress', 'keyup']) {
+  window.addEventListener(type, (event) => {
+    if (configDialog.open && configDialog.contains(event.target)) event.stopImmediatePropagation();
+  }, true);
+}
 for (const dialog of [helpDialog, fileDialog]) {
   dialog.addEventListener('keydown', (event) => event.stopPropagation());
   dialog.addEventListener('close', () => canvas.focus({ preventScroll: true }));
@@ -335,21 +353,21 @@ function saveCheckpoint(level, lives) {
   url.search = cleanProgressSearch(url.search);
   const fallback = storage === 'link' ? levelQuery(level, lives) : '';
   if (fallback) url.search += url.search ? `&${fallback.slice(1)}` : fallback;
-  if (url.href !== location.href || recovery) history.replaceState(null, '', url);
+  if (url.href !== location.href || pendingStart) history.replaceState(null, '', url);
   creditsShortcut.href = `credits.html${fallback}`;
   return storage;
 }
 
 function confirmProgress(level, lives, board, nativeBoard) {
-  if (!progress && !recovery) progressSignals(landing);
+  if (!progress && !pendingStart) progressSignals(landing);
   if (lives > 0 && (level !== progress?.level || progress.lives === 0)) {
-    let source = recovery ? 'new' : requested.source;
+    let source = requested.source;
     if (progress) source = nativeBoard ? (level === progress.level + 1 ? 'advanced' : 'native_start') : 'native_restore';
     gameEvent('level', level, source);
   }
   progress = { level, lives };
   const storage = saveCheckpoint(level, lives);
-  recovery = false;
+  pendingStart = false;
   gameWindow = board;
   updateCaptionIcon();
   if (!playing) {
@@ -357,7 +375,8 @@ function confirmProgress(level, lives, board, nativeBoard) {
     loading.hidden = true;
     player.dataset.playing = '';
     canvas.focus({ preventScroll: true });
-    const fallback = landing.source === 'invalid' ? 'That progress link was unavailable.' : '';
+    const fallback = landing.source === 'invalid' && requested.source !== 'level_select'
+      ? 'That progress link was unavailable.' : '';
     const sound = soundAvailable ? '' : 'Sound is unavailable in this browser.';
     const saving = storage === 'tab' ? 'Progress is saved for this tab only.'
       : storage === 'link' ? 'Browser storage is unavailable. Keep this link to resume.' : '';
@@ -374,12 +393,13 @@ function showFailure(message) {
   recover.hidden = false;
 }
 
-recover.addEventListener('click', () => {
-  history.replaceState({ recoverLevelOne: true }, '');
+function restartGame(state) {
+  history.replaceState(state, '');
   location.reload();
-});
+}
+recover.addEventListener('click', () => restartGame({ recoverLevelOne: true }));
 
-if (requested.lives === 0 && !recovery) {
+if (requested.lives === 0) {
   progressSignals(landing);
   saveCheckpoint(requested.level, requested.lives);
   showFailure(`Game over on level ${requested.level}.`);

@@ -3,6 +3,7 @@ export const starts = Object.freeze(Object.fromEntries(Array.from({ length: 30 }
   index + 1, index === 0 ? 'new-game' : 'native-save',
 ])));
 export const startingLives = 4;
+export const isLevel = (level) => Number.isInteger(level) && Object.hasOwn(starts, level);
 export const isLifeCount = (lives) => Number.isInteger(lives) && lives >= 0 && lives <= startingLives;
 const checkpointKey = 'bailoutbob-checkpoint';
 
@@ -61,6 +62,12 @@ export function resolveProgress(link, storage = globalThis) {
   const tab = readTabProgress(storage);
   const saved = (tab?.temporary ? tab : readCheckpoint(storage, 'localStorage')) ?? tab;
   return saved ? { level: saved.level, lives: saved.lives, source: 'resume' } : link;
+}
+
+export function requestedStart(link, state, storage = globalThis) {
+  if (isLevel(state?.selectedLevel)) return { level: state.selectedLevel, lives: startingLives, source: 'level_select' };
+  if (state?.recoverLevelOne === true) return { level: 1, lives: startingLives, source: 'new' };
+  return resolveProgress(link, storage);
 }
 
 export function rememberProgress({ level, lives }, storage = globalThis) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanProgressSearch, levelQuery, readProgress, rememberProgress, resolveProgress, starts } from './progress.mjs';
+import { cleanProgressSearch, levelQuery, readProgress, rememberProgress, requestedStart, resolveProgress, starts } from './progress.mjs';
 
 test('missing progress starts at level 1 and ignores unrelated keys', () => {
   for (const query of ['', '?', '?theme=dark&theme=plain', '?note=%ZZ']) {
@@ -38,6 +38,16 @@ function memoryStore() {
   const entries = new Map();
   return { getItem: (key) => entries.get(key) ?? null, setItem: (key, value) => entries.set(key, value) };
 }
+
+test('a chosen level starts with four lives and takes priority over a saved game or a legacy link', () => {
+  const storage = { localStorage: memoryStore(), sessionStorage: memoryStore() };
+  rememberProgress({ level: 5, lives: 1 }, storage);
+  const oldLink = readProgress('?v=2&level=4&lives=0');
+  assert.deepEqual(requestedStart(oldLink, { selectedLevel: 30 }, storage), { source: 'level_select', level: 30, lives: 4 });
+  assert.deepEqual(requestedStart(oldLink, { selectedLevel: 31 }, storage), oldLink);
+  assert.deepEqual(requestedStart(readProgress(''), { selectedLevel: '30' }, storage), { source: 'resume', level: 5, lives: 1 });
+  assert.deepEqual(requestedStart(oldLink, { recoverLevelOne: true }, storage), { source: 'new', level: 1, lives: 4 });
+});
 
 test('local progress survives a fresh tab and an old link can override it', () => {
   const localStorage = memoryStore();

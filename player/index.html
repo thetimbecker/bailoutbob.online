@@ -33,11 +33,27 @@
     </div>
     <footer class="player-footer">
       <p class="instructions">Use the keypad or select a square next to Bob.</p>
-      <a class="desktop-shortcut" href="credits.html">
-        <span class="text-file-icon" aria-hidden="true"></span>
-        <span>Credits.txt</span>
-      </a>
+      <nav class="desktop-shortcuts" aria-label="Game shortcuts">
+        <button class="desktop-shortcut" id="config-shortcut" type="button" aria-haspopup="dialog">
+          <span class="text-file-icon config-file-icon" aria-hidden="true"></span>
+          <span>Config</span>
+        </button>
+        <a class="desktop-shortcut" href="credits.html">
+          <span class="text-file-icon" aria-hidden="true"></span>
+          <span>Credits.txt</span>
+        </a>
+      </nav>
     </footer>
+    <dialog id="game-config" aria-labelledby="config-title">
+      <h2 id="config-title">Level selection</h2>
+      <form>
+        <label for="config-level">Level number (1–30)</label>
+        <input id="config-level" type="number" min="1" max="30" step="1" inputmode="numeric" required>
+        <p>The selected level starts with four lives.</p>
+        <button type="button" data-cancel>Cancel</button>
+        <button type="submit">Go to level</button>
+      </form>
+    </dialog>
     <dialog id="game-help" aria-labelledby="help-title">
       <h2 id="help-title">Bail Out Bob help</h2>
       <h3 id="help-play">How to play</h3>
